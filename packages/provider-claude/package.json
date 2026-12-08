@@ -1,0 +1,26 @@
+{
+  "name": "@ske13/provider-claude",
+  "version": "0.1.0",
+  "description": "ske13 review provider for the Claude API",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@ske13/core": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

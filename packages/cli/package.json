@@ -1,0 +1,22 @@
+{
+  "name": "ske13",
+  "version": "0.1.0",
+  "description": "ske13: AI agents with quality gates for Angular development",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "ske13": "./dist/bin.js"
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=20.12" },
+  "keywords": ["angular", "ai", "agent", "code-review", "quality", "claude", "cli"],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@ske13/core": "workspace:*",
+    "@ske13/provider-claude": "workspace:*",
+    "@ske13/rules-angular": "workspace:*",
+    "commander": "^14.0.3"
+  }
+}

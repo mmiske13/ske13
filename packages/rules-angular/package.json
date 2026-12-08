@@ -1,0 +1,24 @@
+{
+  "name": "@ske13/rules-angular",
+  "version": "0.1.0",
+  "description": "ske13 rule pack for Angular: project detection, quality gates and review rules",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@ske13/core": "workspace:*"
+  }
+}

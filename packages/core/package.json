@@ -1,0 +1,21 @@
+{
+  "name": "@ske13/core",
+  "version": "0.1.0",
+  "description": "ske13 core: quality gates, diff collection, review pipeline and reports",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

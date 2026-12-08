@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/provider-claude" },
+    { "path": "packages/rules-angular" },
+    { "path": "packages/cli" }
+  ]
+}

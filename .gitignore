@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output (rebuilt with `pnpm build`)
+dist/
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Secrets and local environment (never commit API keys)
+.env
+.env.*
+!.env.example
+credentials.json
+*.pem
+*.key
+
+# Local ske13 state, in case SKE13_HOME points inside the repo
+.ske13/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# npm pack output
+*.tgz
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db

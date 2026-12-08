@@ -1,0 +1,23 @@
+{
+  "name": "ske-agent-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "ske13: an AI agent orchestrator with quality gates for Angular development",
+  "type": "module",
+  "packageManager": "pnpm@9.15.5",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "dev": "tsc -b --watch",
+    "test": "vitest run",
+    "typecheck": "tsc -b --noEmit false"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
