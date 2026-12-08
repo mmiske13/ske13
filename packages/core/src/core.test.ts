@@ -137,6 +137,24 @@ describe('config + pipeline', () => {
     expect(report.review.status).toBe('done');
   });
 
+  it('does not call the model in a dry run, but still runs gates', async () => {
+    const repo = await makeRepo();
+    await writeFile(path.join(repo, 'a.ts'), 'export const a = 2;\n');
+    let called = false;
+    const provider: ReviewProvider = {
+      id: 'fake',
+      review: async () => {
+        called = true;
+        throw new Error('must not be called');
+      },
+    };
+    const report = await runCheck(config(repo, [{ name: 'lint', command: 'exit 1' }]), { rules: '', provider, dryRun: true });
+    expect(called).toBe(false);
+    expect(report.review).toEqual({ status: 'skipped', reason: 'dry run' });
+    expect(report.preview?.files).toEqual(['a.ts']);
+    expect(report.passed).toBe(false);
+  });
+
   it('skips the review when nothing changed', async () => {
     const repo = await makeRepo();
     const report = await runCheck(config(repo, [{ name: 'ok', command: 'true' }]), { rules: '', provider: undefined });

@@ -37,6 +37,8 @@ export interface ReviewSettings {
   failOn: Severity;
   /** Character budget for diff + file contents sent to the model. */
   maxDiffChars: number;
+  /** Optional USD-per-million-token prices for models ske13 does not know, or to override list prices. */
+  pricing?: Record<string, { input: number; output: number }>;
 }
 
 export interface ProjectConfig {
@@ -68,9 +70,14 @@ export interface Finding {
 
 export interface ChangedFile {
   path: string;
-  status: 'added' | 'modified' | 'deleted' | 'renamed' | 'untracked';
+  status: 'added' | 'modified' | 'deleted' | 'renamed' | 'untracked' | 'existing';
   /** Current content, when it is text and within budget. */
   content?: string;
+}
+
+export interface SkippedFile {
+  path: string;
+  reason: string;
 }
 
 export interface DiffBundle {
@@ -81,6 +88,8 @@ export interface DiffBundle {
 }
 
 export interface ReviewInput {
+  /** diff: review the changes in `diff`. audit: review the current content of `files` (diff is empty). */
+  mode: 'diff' | 'audit';
   diff: string;
   files: ChangedFile[];
   rules: string;
@@ -97,7 +106,14 @@ export interface ReviewResult {
   summary: string;
   findings: Finding[];
   model: string;
-  usage: { inputTokens: number; outputTokens: number; cacheReadInputTokens?: number };
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadInputTokens?: number;
+    cacheCreationInputTokens?: number;
+  };
+  /** USD cost at list prices, when the model's price is known. */
+  costUsd?: number;
 }
 
 /** Model access for reviews. Implemented by provider packages (e.g. @ske13/provider-claude). */
@@ -107,11 +123,19 @@ export interface ReviewProvider {
 }
 
 export interface CheckReport {
+  kind: 'check' | 'audit';
   project: string;
   startedAt: string;
   durationMs: number;
+  /** check: the base ref. audit: "audit". */
   base: string;
+  /** audit: the repo-relative paths that were audited. */
+  scope?: string[];
+  /** audit: files left out, with the reason. */
+  skipped?: SkippedFile[];
   gates: GateResult[];
+  /** Dry run: what the review would have sent. */
+  preview?: { files: string[]; chars: number; truncated: boolean };
   review:
     | { status: 'done'; result: ReviewResult; truncated: boolean }
     | { status: 'skipped'; reason: string }

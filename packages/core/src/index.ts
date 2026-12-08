@@ -6,3 +6,5 @@ export * from './gates.js';
 export * from './git.js';
 export * from './pipeline.js';
 export * from './report.js';
+export * from './files.js';
+export * from './pricing.js';

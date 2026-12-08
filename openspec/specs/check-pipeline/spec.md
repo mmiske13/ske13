@@ -44,6 +44,19 @@ line, message and optional suggestion.
 - **WHEN** the diff exceeds `maxDiffChars`
 - **THEN** ske13 truncates file contents first, then the diff, and records the truncation in the report
 
+### Requirement: Dry run by default
+Commands that spend tokens SHALL NOT call the model unless the user passes `--dry-run=false`.
+A dry run SHALL show the files and an estimated cost, SHALL need no credential, and `check`
+SHALL still run its gates. Any `--dry-run` value other than `true` or `false` SHALL be an error.
+
+#### Scenario: Plain check
+- **WHEN** the user runs `ske13 check`
+- **THEN** gates run, the review preview is printed and no API call is made
+
+#### Scenario: Real review
+- **WHEN** the user runs `ske13 check --dry-run=false`
+- **THEN** the changes are sent to the provider and findings are reported
+
 ### Requirement: Reports
 ske13 SHALL write a Markdown and a JSON report of every check run to
 `<ske13-home>/projects/<project-id>/reports/` and print a summary to the terminal, including

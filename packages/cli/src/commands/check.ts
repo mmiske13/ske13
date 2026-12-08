@@ -1,4 +1,4 @@
-import { loadProjectConfig, loadRules, gitToplevel, resolveAnthropicKey, runCheck, saveReport, severityRank, type CheckReport, type ReviewProvider } from '@ske13/core';
+import { estimateCost, estimateTokens, formatUsd, loadProjectConfig, loadRules, gitToplevel, resolveAnthropicKey, runCheck, saveReport, severityRank, type CheckReport, type ReviewProvider } from '@ske13/core';
 import { createClaudeProvider } from '@ske13/provider-claude';
 import { angularRules, parseMajor } from '@ske13/rules-angular';
 import { CliError, ui } from '../ui.js';
@@ -8,16 +8,17 @@ export interface CheckFlags {
   staged?: boolean;
   gates?: boolean;
   review?: boolean;
+  dryRun: boolean;
   json?: boolean;
 }
 
-async function providerFor(id: string): Promise<ReviewProvider | undefined> {
+export async function providerFor(id: string): Promise<ReviewProvider | undefined> {
   if (id !== 'claude') return undefined;
   const { apiKey } = await resolveAnthropicKey();
   return createClaudeProvider(apiKey ? { apiKey } : {});
 }
 
-function printSummary(report: CheckReport, reportPath: string): void {
+export function printSummary(report: CheckReport, reportPath: string): void {
   console.log();
   if (report.review.status === 'done') {
     const { result } = report.review;
@@ -32,7 +33,8 @@ function printSummary(report: CheckReport, reportPath: string): void {
     }
     if (!sorted.length) ui.ok('No findings');
     const u = result.usage;
-    console.log(ui.dim(`  tokens: in ${u.inputTokens}, out ${u.outputTokens}${u.cacheReadInputTokens ? `, cache read ${u.cacheReadInputTokens}` : ''}${report.review.truncated ? ' · input truncated to fit budget' : ''}`));
+    const cost = result.costUsd !== undefined ? ` · cost ≈ ${formatUsd(result.costUsd)}` : '';
+    console.log(ui.dim(`  tokens: in ${u.inputTokens}, out ${u.outputTokens}${u.cacheReadInputTokens ? `, cache read ${u.cacheReadInputTokens}` : ''}${cost}${report.review.truncated ? ' · input truncated to fit budget' : ''}`));
   } else if (report.review.status === 'skipped') {
     ui.info(`Review skipped: ${report.review.reason}`);
   } else {
@@ -45,6 +47,28 @@ function printSummary(report: CheckReport, reportPath: string): void {
   console.log(ui.dim(`  report: ${reportPath}`));
 }
 
+function printPreview(
+  report: CheckReport,
+  tokens: number,
+  cost: ReturnType<typeof estimateCost>,
+  model: string,
+  reportPath: string,
+): void {
+  const preview = report.preview!;
+  console.log();
+  console.log(ui.bold('Review preview'), ui.dim(`(against ${report.base})`));
+  console.log(`  ${preview.files.length} changed file(s), ~${tokens.toLocaleString()} input tokens${preview.truncated ? ', truncated to fit budget' : ''}`);
+  console.log(
+    `  estimated cost ${ui.bold(cost ? `≈ ${formatUsd(cost.low)}–${formatUsd(cost.high)}` : 'unknown')} ${ui.dim(`(${model})`)}`,
+  );
+  for (const f of preview.files.slice(0, 30)) console.log(ui.dim(`    ${f}`));
+  if (preview.files.length > 30) console.log(ui.dim(`    … and ${preview.files.length - 30} more`));
+  console.log();
+  if (!report.passed) ui.fail(ui.bold(`FAILED: ${report.failReasons.join('; ')}`));
+  ui.info(`Dry run: nothing was sent to the API. Add ${ui.bold('--dry-run=false')} to run the AI review.`);
+  console.log(ui.dim(`  report: ${reportPath}`));
+}
+
 export async function checkCommand(flags: CheckFlags): Promise<number> {
   const root = await gitToplevel(process.cwd());
   if (!root) throw new CliError('not inside a git repository');
@@ -52,7 +76,8 @@ export async function checkCommand(flags: CheckFlags): Promise<number> {
   if (!config) throw new CliError('this project is not set up yet; run `ske13 init --personal` first');
 
   const rules = await loadRules(config, angularRules(parseMajor(config.context.framework)));
-  const provider = flags.review === false ? undefined : await providerFor(config.review.provider);
+  // A dry run never creates a provider, so it needs no credentials and cannot spend tokens.
+  const provider = flags.dryRun || flags.review === false ? undefined : await providerFor(config.review.provider);
   const quiet = Boolean(flags.json);
 
   if (!quiet) console.log(ui.bold(`ske13 check · ${config.name}`));
@@ -61,6 +86,7 @@ export async function checkCommand(flags: CheckFlags): Promise<number> {
     staged: flags.staged,
     runGates: flags.gates,
     runReview: flags.review,
+    dryRun: flags.dryRun,
     rules,
     provider,
     events: quiet
@@ -82,7 +108,15 @@ export async function checkCommand(flags: CheckFlags): Promise<number> {
   });
 
   const saved = await saveReport(config, report);
-  if (quiet) console.log(JSON.stringify(report, null, 2));
+  if (report.preview) {
+    const tokens = estimateTokens(report.preview.chars + rules.length) + 1_500;
+    const cost = estimateCost(config.review.model, config.review.effort, tokens, config.review.pricing);
+    if (quiet) {
+      console.log(
+        JSON.stringify({ ...report, dryRun: true, estimatedInputTokens: tokens, estimatedCostUsd: cost ? { low: cost.low, high: cost.high } : null }, null, 2),
+      );
+    } else printPreview(report, tokens, cost, config.review.model, saved.markdown);
+  } else if (quiet) console.log(JSON.stringify(report, null, 2));
   else printSummary(report, saved.markdown);
   return report.passed ? 0 : 1;
 }

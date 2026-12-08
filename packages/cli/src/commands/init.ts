@@ -76,5 +76,5 @@ export async function initCommand(opts: { personal?: boolean; team?: boolean; fo
   console.log(`  ${ui.dim('project')}    ${paths.projectRules(root)}${wroteProject ? ui.green(' (new)') : ''}`);
   console.log();
   ui.info(`Nothing was written inside ${root}.`);
-  ui.info('Next: `ske13 auth` (once), then `ske13 check`.');
+  ui.info('Next: `ske13 check` previews the cost; `ske13 auth` (once) then `ske13 check --dry-run=false` runs the AI review.');
 }

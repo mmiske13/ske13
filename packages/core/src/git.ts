@@ -78,7 +78,7 @@ function parseNameStatus(out: string): ChangedFile[] {
   return files;
 }
 
-async function readTextFile(abs: string): Promise<string | undefined> {
+export async function readTextFile(abs: string): Promise<string | undefined> {
   try {
     const s = await stat(abs);
     if (!s.isFile() || s.size > MAX_FILE_BYTES) return undefined;

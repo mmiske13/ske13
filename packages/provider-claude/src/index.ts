@@ -78,6 +78,7 @@ export function createClaudeProvider(options: ClaudeProviderOptions = {}): Revie
           inputTokens: response.usage.input_tokens,
           outputTokens: response.usage.output_tokens,
           cacheReadInputTokens: response.usage.cache_read_input_tokens ?? undefined,
+          cacheCreationInputTokens: response.usage.cache_creation_input_tokens ?? undefined,
         },
       };
     },
