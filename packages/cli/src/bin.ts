@@ -1,12 +1,21 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
+import { askCommand } from './commands/ask.js';
 import { authCommand } from './commands/auth.js';
 import { checkCommand } from './commands/check.js';
 import { configCommand } from './commands/config.js';
 import { initCommand } from './commands/init.js';
 import { DRY_RUN_FLAG, DRY_RUN_HELP, normalizeArgv, parseDryRun } from './dry-run.js';
 import { reviewCommand } from './commands/review.js';
+import {
+  skillsAddCommand,
+  skillsListCommand,
+  skillsNewCommand,
+  skillsPathCommand,
+  skillsRemoveCommand,
+  skillsShowCommand,
+} from './commands/skills.js';
 import { CliError, ui } from './ui.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
@@ -59,6 +68,68 @@ program
   .action(async (reviewPaths: string[], flags) => {
     process.exitCode = await reviewCommand(reviewPaths, flags);
   });
+
+program
+  .command('ask')
+  .description('ask a question; inside a repository the agent reads the code it needs to answer')
+  .argument('<question...>', 'your question; quote it or just type it after ask')
+  .option('-w, --with <paths...>', 'attach folders or files as context, e.g. src/app/cart')
+  .option('--with-tests', 'include test files in --with (*.spec.ts, *.test.ts, …)')
+  .option('--max-chars <n>', 'character budget for attached files (default: review.maxDiffChars)', (v) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n <= 0) throw new Error('--max-chars must be a positive integer');
+    return n;
+  })
+  .option('--no-tools', 'do not let the model read the repository (skills stay available)')
+  .option('--max-tool-calls <n>', 'most file reads and searches before the model must answer (default: 25)', (v) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 200) throw new Error('--max-tool-calls must be an integer from 1 to 200');
+    return n;
+  })
+  .option(DRY_RUN_FLAG, 'show the estimated cost without calling the API; use --dry-run=false to ask', parseDryRun, true)
+  .option('--raw', 'print the answer as plain markdown, without terminal formatting')
+  .option('--json', 'print the answer (or the dry-run estimate) as JSON')
+  .action(async (words: string[], flags) => {
+    process.exitCode = await askCommand(words, flags);
+  });
+
+const skills = program
+  .command('skills')
+  .description('list the skills ske13 ask can load (built-in, personal, project)')
+  .option('--json', 'print the list as JSON')
+  .action(skillsListCommand);
+
+skills
+  .command('show')
+  .description('print a skill')
+  .argument('<name>')
+  .option('--raw', 'print plain markdown')
+  .action(skillsShowCommand);
+
+skills
+  .command('new')
+  .description('create a skill from a template in ~/.ske13/skills (or the project folder with --project)')
+  .argument('<name>', 'lowercase letters, digits and dashes, e.g. wallet-conventions')
+  .option('--project', 'only for the current project')
+  .action(skillsNewCommand);
+
+skills
+  .command('add')
+  .description('install skills (folders with SKILL.md) from a git repository or folder; run again to update')
+  .argument('<source>', 'e.g. https://github.com/angular/skills, a .../tree/<branch>/<path> URL, or a local folder')
+  .option('--only <names...>', 'install only these skills')
+  .option('--project', 'only for the current project')
+  .option('--force', 'replace a skill of the same name installed from elsewhere')
+  .action(skillsAddCommand);
+
+skills
+  .command('remove')
+  .description('remove a personal (or, with --project, project) skill')
+  .argument('<name>')
+  .option('--project', 'remove from the current project')
+  .action(skillsRemoveCommand);
+
+skills.command('path').description('print the skill folders').action(skillsPathCommand);
 
 program
   .command('config')

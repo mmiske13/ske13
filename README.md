@@ -18,6 +18,7 @@ Angular rules. Personal mode leaves no trace in your repository.
 - [Quick start](#quick-start)
 - [Dry run by default](#dry-run-by-default)
 - [Commands](#commands)
+- [Skills](#skills)
 - [Cost](#cost)
 - [Configuration](#configuration)
 - [Troubleshooting](#troubleshooting)
@@ -91,7 +92,7 @@ ske13 check --base origin/develop
 
 ## Dry run by default
 
-The commands that spend tokens, `check` and `review`, **do not call the API unless you ask**.
+The commands that spend tokens, `check`, `review` and `ask`, **do not call the API unless you ask**.
 By default they show what would be sent and the estimated cost:
 
 ```bash
@@ -116,6 +117,8 @@ ske13 review src/app/transactions --dry-run=false    # real review, spends token
 | `ske13 init` | Set up the current project | no |
 | `ske13 check` | Run gates and review your **changes** | only with `--dry-run=false` |
 | `ske13 review <paths...>` | Audit **existing code** in folders or files | only with `--dry-run=false` |
+| `ske13 ask <question...>` | Ask a **question**; reads your code to answer it | only with `--dry-run=false` |
+| `ske13 skills` | List, show and create skills for `ask` | no |
 | `ske13 config` | Show this project's config | no |
 
 `ske13 --help` or `ske13 <command> --help` shows the options.
@@ -205,6 +208,52 @@ What is sent:
 
 Tracked files are sent as they are, so read the dry-run file list if a folder may contain secrets.
 
+### `ske13 ask`
+
+Ask a question and get an answer streamed to your terminal. Inside a git repository the
+agent **reads the code itself** before answering: it lists folders, searches and opens the
+files it needs, and cites them as `path:line`.
+
+```bash
+ske13 ask "How is authentication implemented in this project?"                 # preview: cost range
+ske13 ask "How is authentication implemented in this project?" --dry-run=false # get the answer
+ske13 ask "Which architecture fits an ecommerce app?" --no-tools --dry-run=false
+ske13 ask "how should I split state here?" --with src/app/cart --dry-run=false # attach a folder up front
+```
+
+While it works you see what it looks at:
+
+```
+  › search HttpInterceptorFn|withInterceptors
+  › read src/app/core/auth/auth.interceptor.ts
+  › read src/app/app.config.ts
+```
+
+What the agent can see:
+
+- only files git lists (tracked, or new and not ignored), inside the repository
+- never `.env*`, `.npmrc`, `.netrc`, private keys, `*.pem`, `*.key`, `credentials*.json` or `secrets.*`
+- it can only read: it never writes files or runs commands
+
+Limits per question, so a question can't run away with your money:
+
+- `--max-tool-calls <n>`: file lists, searches and reads (default 25)
+- `review.maxDiffChars`: characters all tool results may return (default 120,000)
+- past either limit the agent is told to answer with what it found
+
+Options:
+
+- `--no-tools` stops the agent reading the repository; it answers from the question, `--with`
+  and skills. Use it for general questions; it is also cheaper.
+- `--with <paths...>` attaches files up front, selected like `ske13 review` (same budget,
+  `--with-tests`, `--max-chars`). Put the question **before** `--with`.
+- Inside a project set up with `ske13 init`, the answer uses its model, effort, detected
+  context and your rules. Outside a git repository it still answers, without reading code.
+- The dry run shows a cost range: from a one-request answer to the whole read budget used.
+- Each question starts fresh, with no memory of earlier ones.
+- In a terminal the answer is formatted (headings, lists, code blocks, tables, wrapped to
+  the window). Piped output, `--raw` and `NO_COLOR` give plain markdown or no colors.
+
 ### `ske13 config`
 
 ```bash
@@ -225,6 +274,72 @@ open "$(ske13 config --path)"
 | `0` | passed; for a dry run, the gates passed or none ran |
 | `1` | failed: a gate, a blocking finding or a review error; also unknown options or missing arguments |
 | `2` | ske13 could not run (for example, the project is not set up, or an invalid `--dry-run` value) |
+
+## Skills
+
+Skills are detailed guidance the agent loads **only when a question needs it**, such as
+how to write Angular tests or Playwright e2e tests. Every request lists the skills' names
+and descriptions (a few hundred tokens, cached); when one matches, the agent loads its full
+text with a `load_skill` tool, shown as `› skill playwright-e2e`.
+
+Built-in skills, turned on when your `package.json` has what they need:
+
+| Skill | On when the project uses | Covers |
+|---|---|---|
+| `ngrx` | `@ngrx/store` or `@ngrx/signals` | Store, effects, selectors, Signal Store, testing them |
+| `playwright-e2e` | `@playwright/test` | Locators, assertions, fixtures, auth with storageState, mocking, flakiness |
+| `playwright-angular` | `@playwright/test` and `@angular/core` | `ng serve` as web server, Angular Material locators, OIDC login, what to e2e test |
+
+For Angular itself, install the Angular team's own skill. It covers components, signals,
+forms, DI, routing, SSR, accessibility and testing, in 44 reference files the agent reads
+only as needed, and it is updated by the Angular team:
+
+```bash
+ske13 skills add https://github.com/angular/skills --only angular-developer
+```
+
+`ske13 init` suggests this for Angular projects. Run the same command again to update.
+
+```bash
+ske13 skills                           # list skills: source, on/off and why
+ske13 skills show playwright-e2e       # read one
+ske13 skills add <git url or folder>   # install skills (folders with SKILL.md); again to update
+ske13 skills remove angular-developer  # remove an installed or personal skill
+ske13 skills new wallet-conventions    # write your own, for every project
+ske13 skills new auth-flow --project   # write your own, for this project only
+ske13 skills path                      # where the folders are
+```
+
+`skills add` takes a GitHub URL (also `.../tree/<branch>/<folder>`), any git URL or a local
+folder, and installs every folder with a `SKILL.md` it finds (`--only` to pick, `--project`
+for one project, `--force` to replace a skill of the same name from elsewhere). Skills are
+copied as files; nothing in them is ever run. **Skills are instructions the agent follows,
+so add them only from sources you trust.**
+
+Skills use the Agent Skills format: a `<name>/SKILL.md` folder (optionally with reference
+files such as `references/*.md` that `SKILL.md` links to), or a single `<name>.md` file.
+Both start with a short header:
+
+```markdown
+---
+name: wallet-conventions
+description: Our conventions for feature folders, services and NgRx in the wallet apps
+requires: ["@ngrx/store"]     # optional: only on when the project depends on these
+---
+
+- Feature folders: `src/app/features/<name>/` with `data-access/`, `ui/`, `feature/`
+- …
+```
+
+| Where | Used for |
+|---|---|
+| `~/.ske13/projects/<id>/skills/` | this project only (wins) |
+| `~/.ske13/skills/` | all your projects |
+| built into ske13 | defaults |
+
+A skill with the same name as a lower one replaces it, so to change `playwright-e2e`, create
+your own `playwright-e2e` with `ske13 skills new playwright-e2e` and edit it. Nothing is
+written into your repository.
 
 ## Cost
 

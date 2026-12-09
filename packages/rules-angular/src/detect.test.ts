@@ -38,6 +38,21 @@ describe('detectAngularProject', () => {
     ]);
   });
 
+  it('detects Playwright from the dependency or a config file', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'ske13-pw-'));
+    await writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ dependencies: { '@angular/core': '^20.3.0' }, devDependencies: { '@playwright/test': '^1.56.0' } }),
+    );
+    const p = await detectAngularProject(dir);
+    expect(p.e2eRunner).toBe('playwright');
+    expect(p.context['e2e runner']).toBe('Playwright ^1.56.0');
+
+    const bare = await mkdtemp(path.join(tmpdir(), 'ske13-pwcfg-'));
+    await writeFile(path.join(bare, 'playwright.config.ts'), 'export default {};\n');
+    expect((await detectAngularProject(bare)).e2eRunner).toBe('playwright');
+  });
+
   it('returns no gates for a non-Angular folder', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'ske13-empty-'));
     const p = await detectAngularProject(dir);

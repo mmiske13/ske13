@@ -29,6 +29,9 @@ importers:
       '@ske13/rules-angular':
         specifier: workspace:*
         version: link:../rules-angular
+      '@ske13/skills-playwright':
+        specifier: workspace:*
+        version: link:../skills-playwright
       commander:
         specifier: ^14.0.3
         version: 14.0.3
@@ -52,6 +55,8 @@ importers:
       '@ske13/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/skills-playwright: {}
 
 packages:
 

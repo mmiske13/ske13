@@ -19,8 +19,10 @@ export const paths = {
   credentials: () => path.join(skeHome(), 'credentials.json'),
   globalRulesDir: () => path.join(skeHome(), 'rules'),
   globalRules: (rulePack: string) => path.join(skeHome(), 'rules', `${rulePack}.md`),
+  globalSkillsDir: () => path.join(skeHome(), 'skills'),
   projectDir: (root: string) => path.join(skeHome(), 'projects', projectId(root)),
   projectConfig: (root: string) => path.join(paths.projectDir(root), 'config.json'),
   projectRules: (root: string) => path.join(paths.projectDir(root), 'rules.md'),
+  projectSkillsDir: (root: string) => path.join(paths.projectDir(root), 'skills'),
   reportsDir: (root: string) => path.join(paths.projectDir(root), 'reports'),
 };

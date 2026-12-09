@@ -1,0 +1,11 @@
+## 1. Implementation
+- [x] 1.1 Skill parsing, directory loading, `requires` matching and merging in `@ske13/core`
+- [x] 1.2 `@ske13/skills-playwright` package with `playwright-e2e`
+- [x] 1.3 `ngrx` and `playwright-angular` in `@ske13/rules-angular/skills/`
+- [x] 1.4 Skill catalog in the ask system prompt and a `load_skill` tool
+- [x] 1.5 `ske13 skills` (list, show, new, path)
+- [x] 1.6 Playwright detection in `ske13 init`
+- [x] 1.7 Tests and README
+- [x] 1.8 Agent Skills folder format with reference files; `load_skill` reads them within a budget
+- [x] 1.9 `ske13 skills add` (git URL, GitHub tree URL, local folder; `--only`, `--project`, `--force`) and `remove`
+- [x] 1.10 `ske13 init` suggests `ske13 skills add https://github.com/angular/skills --only angular-developer`

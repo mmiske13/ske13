@@ -23,7 +23,8 @@ checks changes against the developer's own rules.
 |---|---|
 | `@ske13/core` | Types, config + paths, gates runner, git diff, review pipeline, reports. No framework, no provider. |
 | `@ske13/provider-claude` | `ReviewProvider` implementation on the Claude API. |
-| `@ske13/rules-angular` | Angular project detection, suggested gates, Angular review rules. |
+| `@ske13/rules-angular` | Angular project detection, suggested gates, Angular review rules, Angular skills. |
+| `@ske13/skills-playwright` | Framework-neutral Playwright skills (markdown). |
 | `@ske13/cli` | The `ske13` binary. |
 
 ## Conventions

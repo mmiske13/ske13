@@ -1,7 +1,7 @@
 import { estimateCost, estimateTokens, formatUsd, loadProjectConfig, loadRules, gitToplevel, resolveAnthropicKey, runCheck, saveReport, severityRank, type CheckReport, type ReviewProvider } from '@ske13/core';
 import { createClaudeProvider } from '@ske13/provider-claude';
 import { angularRules, parseMajor } from '@ske13/rules-angular';
-import { CliError, ui } from '../ui.js';
+import { CliError, formatUsage, ui } from '../ui.js';
 
 export interface CheckFlags {
   base?: string;
@@ -34,7 +34,7 @@ export function printSummary(report: CheckReport, reportPath: string): void {
     if (!sorted.length) ui.ok('No findings');
     const u = result.usage;
     const cost = result.costUsd !== undefined ? ` · cost ≈ ${formatUsd(result.costUsd)}` : '';
-    console.log(ui.dim(`  tokens: in ${u.inputTokens}, out ${u.outputTokens}${u.cacheReadInputTokens ? `, cache read ${u.cacheReadInputTokens}` : ''}${cost}${report.review.truncated ? ' · input truncated to fit budget' : ''}`));
+    console.log(ui.dim(`  ${formatUsage(u)}${cost}${report.review.truncated ? ' · input truncated to fit budget' : ''}`));
   } else if (report.review.status === 'skipped') {
     ui.info(`Review skipped: ${report.review.reason}`);
   } else {

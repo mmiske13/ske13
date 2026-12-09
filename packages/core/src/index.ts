@@ -8,3 +8,5 @@ export * from './pipeline.js';
 export * from './report.js';
 export * from './files.js';
 export * from './pricing.js';
+export * from './repo-tools.js';
+export * from './skills.js';

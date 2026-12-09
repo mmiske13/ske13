@@ -4,6 +4,7 @@
     { "path": "packages/core" },
     { "path": "packages/provider-claude" },
     { "path": "packages/rules-angular" },
+    { "path": "packages/skills-playwright" },
     { "path": "packages/cli" }
   ]
 }

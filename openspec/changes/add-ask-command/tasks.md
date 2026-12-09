@@ -1,0 +1,12 @@
+## 1. Implementation
+- [x] 1.1 `AskInput`, `AskResult` and optional `ReviewProvider.ask` in `@ske13/core`
+- [x] 1.2 Output-size range for ask cost estimates
+- [x] 1.3 Streaming `ask` in the Claude provider, with its own system prompt
+- [x] 1.4 `ske13 ask <question...>` with `--with`, `--with-tests`, `--max-chars`, `--dry-run`, `--json`
+- [x] 1.5 Tests for the ask prompt and cost estimate
+- [x] 1.6 Read-only repository tools in `@ske13/core` (git-listed files, secrets excluded, read budget)
+- [x] 1.7 Tool loop in the Claude provider with a tool-call limit and turn cap
+- [x] 1.8 Progress lines, `--no-tools`, `--max-tool-calls` and a cost range in the CLI
+- [x] 1.9 Token line counts cache writes and reads in the input total (`ask` and `check`)
+- [x] 1.10 Tests for repository tools, usage line and exploring cost estimate
+- [x] 1.11 Streaming terminal markdown rendering, spinner and `--raw`

@@ -9,6 +9,7 @@ import {
   type ProjectConfig,
 } from '@ske13/core';
 import { RULE_PACK_ID, angularRules, detectAngularProject } from '@ske13/rules-angular';
+import { loadSkillSet } from '../skills.js';
 import { CliError, ui } from '../ui.js';
 
 const PROJECT_RULES_TEMPLATE = `<!--
@@ -33,6 +34,10 @@ async function writeIfMissing(file: string, content: string): Promise<boolean> {
   await writeFile(file, content, 'utf8');
   return true;
 }
+
+/** The Angular team's skills repository and its developer skill. */
+export const ANGULAR_SKILLS_REPO = 'https://github.com/angular/skills';
+const ANGULAR_SKILL = 'angular-developer';
 
 export async function initCommand(opts: { personal?: boolean; team?: boolean; force?: boolean }): Promise<void> {
   if (opts.team) throw new CliError('team mode is not available yet; use `ske13 init --personal`');
@@ -76,5 +81,11 @@ export async function initCommand(opts: { personal?: boolean; team?: boolean; fo
   console.log(`  ${ui.dim('project')}    ${paths.projectRules(root)}${wroteProject ? ui.green(' (new)') : ''}`);
   console.log();
   ui.info(`Nothing was written inside ${root}.`);
+  const skillSet = await loadSkillSet(root, true);
+  if (project.isAngular && !skillSet.all.some((sk) => sk.name === ANGULAR_SKILL)) {
+    ui.info(
+      `Recommended: the Angular team's skill, so ske13 ask follows current Angular guidance:\n    ${ui.bold(`ske13 skills add ${ANGULAR_SKILLS_REPO} --only ${ANGULAR_SKILL}`)}`,
+    );
+  }
   ui.info('Next: `ske13 check` previews the cost; `ske13 auth` (once) then `ske13 check --dry-run=false` runs the AI review.');
 }

@@ -1,3 +1,5 @@
+import type { RepoTools } from './repo-tools.js';
+
 export const SEVERITIES = ['info', 'minor', 'major', 'blocker'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
@@ -116,10 +118,67 @@ export interface ReviewResult {
   costUsd?: number;
 }
 
+/** A free-form question for `ske13 ask`. */
+export interface AskInput {
+  question: string;
+  /** Attached files (current content), possibly empty. */
+  files: ChangedFile[];
+  /** Merged rules text; empty outside an initialized project. */
+  rules: string;
+  /** Detected project facts; empty outside an initialized project. */
+  projectContext: string;
+  /** Read-only repository access; when given, the provider lets the model explore the code. */
+  repo?: RepoTools;
+  /** Active skills: listed by name and description, loaded in full on demand. */
+  skills?: AskSkill[];
+}
+
+/** A skill as the provider sees it. */
+export interface AskSkill {
+  name: string;
+  description: string;
+  body: string;
+  /** Reference files the skill links to (relative paths); empty for single-file skills. */
+  files: string[];
+  /** Reads one of `files`. */
+  readFile(rel: string): Promise<string>;
+}
+
+export interface AskToolCall {
+  tool: 'list_files' | 'search' | 'read_file' | 'load_skill';
+  /** Short human-readable argument, e.g. the path or the pattern. */
+  target: string;
+}
+
+export interface AskOptions extends ReviewOptions {
+  /** Receives answer text as it is generated. */
+  onText?(text: string): void;
+  /** Called before each repository tool runs. */
+  onToolCall?(call: AskToolCall): void;
+  /** Most repository tool calls before the model is told to answer. */
+  maxToolCalls?: number;
+}
+
+export interface AskResult {
+  answer: string;
+  model: string;
+  usage: ReviewResult['usage'];
+  /** The answer stopped at the output limit, or the run ended without one. */
+  truncated: boolean;
+  /** Tool calls made while answering (repository reads and skills loaded). */
+  toolCalls: AskToolCall[];
+  /** API requests made (one per model turn). */
+  turns: number;
+  /** USD cost at list prices, when the model's price is known. */
+  costUsd?: number;
+}
+
 /** Model access for reviews. Implemented by provider packages (e.g. @ske13/provider-claude). */
 export interface ReviewProvider {
   id: string;
   review(input: ReviewInput, options: ReviewOptions): Promise<ReviewResult>;
+  /** Free-form questions (`ske13 ask`). Optional: providers may support reviews only. */
+  ask?(input: AskInput, options: AskOptions): Promise<AskResult>;
 }
 
 export interface CheckReport {

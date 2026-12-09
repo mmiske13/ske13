@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actualCost, estimateCost, formatUsd, priceFor } from './pricing.js';
+import { actualCost, ASK_OUTPUT_RANGE, estimateAskCost, estimateCost, formatUsd, priceFor } from './pricing.js';
 
 describe('pricing', () => {
   it('estimates a range from input tokens and effort', () => {
@@ -38,5 +38,24 @@ describe('pricing', () => {
     expect(formatUsd(0)).toBe('$0.00');
     expect(formatUsd(0.004)).toBe('<$0.01');
     expect(formatUsd(1.234)).toBe('$1.23');
+  });
+});
+
+describe('ask estimate', () => {
+  it('uses the longer answer range', () => {
+    const review = estimateCost('claude-opus-5-5', 'high', 1_000)!;
+    const ask = estimateCost('claude-opus-5-5', 'high', 1_000, undefined, ASK_OUTPUT_RANGE)!;
+    expect(ask.outputTokens).toEqual(ASK_OUTPUT_RANGE.high);
+    expect(ask.high).toBeGreaterThan(review.high);
+  });
+});
+
+describe('exploring ask estimate', () => {
+  it('keeps the one-turn low end and raises the high end for reading the code', () => {
+    const single = estimateAskCost('claude-opus-5-5', 'high', 1_500, undefined)!;
+    const explore = estimateAskCost('claude-opus-5-5', 'high', 1_500, { maxToolCalls: 25, readTokens: 30_000 })!;
+    expect(explore.low).toBe(single.low);
+    expect(explore.high).toBeGreaterThan(single.high);
+    expect(explore.high).toBeLessThan(1);
   });
 });

@@ -9,6 +9,8 @@ export interface AngularProject {
   major?: number;
   packageManager: 'npm' | 'pnpm' | 'yarn' | 'bun';
   testRunner: 'karma' | 'jest' | 'vitest' | 'web-test-runner' | 'unknown' | 'none';
+  /** End-to-end test runner, when one is installed. */
+  e2eRunner: 'playwright' | 'cypress' | 'none';
   hasLint: boolean;
   hasSsr: boolean;
   defaultProject?: string;
@@ -83,6 +85,11 @@ export async function detectAngularProject(root: string): Promise<AngularProject
             ? 'unknown'
             : 'none';
 
+  const hasPlaywrightConfig =
+    (await exists(path.join(root, 'playwright.config.ts'))) || (await exists(path.join(root, 'playwright.config.js')));
+  const e2eRunner: AngularProject['e2eRunner'] =
+    deps['@playwright/test'] || deps.playwright || hasPlaywrightConfig ? 'playwright' : deps.cypress ? 'cypress' : 'none';
+
   const hasLint = Boolean(architect.lint || scripts.lint);
   const hasSsr = Boolean(deps['@angular/ssr'] || deps['@nguniversal/express-engine']);
 
@@ -106,6 +113,10 @@ export async function detectAngularProject(root: string): Promise<AngularProject
     'package manager': packageManager,
     'test runner': testRunner,
   };
+  if (e2eRunner !== 'none') {
+    const version = deps['@playwright/test'] ?? deps.playwright ?? deps.cypress;
+    context['e2e runner'] = `${e2eRunner === 'playwright' ? 'Playwright' : 'Cypress'}${version ? ` ${version}` : ''}`;
+  }
   if (defaultProject) context['main project'] = defaultProject;
   if (hasSsr) context.ssr = 'yes (@angular/ssr)';
   if (deps.rxjs) context.rxjs = deps.rxjs;
@@ -118,6 +129,7 @@ export async function detectAngularProject(root: string): Promise<AngularProject
     ...(major !== undefined ? { major } : {}),
     packageManager,
     testRunner,
+    e2eRunner,
     hasLint,
     hasSsr,
     ...(defaultProject ? { defaultProject } : {}),

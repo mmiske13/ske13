@@ -1,0 +1,21 @@
+{
+  "name": "@ske13/skills-playwright",
+  "version": "0.1.0",
+  "description": "ske13 skills for Playwright end-to-end testing",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "skills"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

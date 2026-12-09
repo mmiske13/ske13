@@ -17,6 +17,7 @@
     "@ske13/core": "workspace:*",
     "@ske13/provider-claude": "workspace:*",
     "@ske13/rules-angular": "workspace:*",
+    "@ske13/skills-playwright": "workspace:*",
     "commander": "^14.0.3"
   }
 }
